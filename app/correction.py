@@ -6,6 +6,7 @@ import logging
 from collections.abc import Callable, Sequence
 
 import lyricsgenius
+import requests
 from mutagen._file import File as MutagenFile
 
 from app.transcription import Segment, WordTiming
@@ -255,8 +256,15 @@ def fetch_genius_lyrics(
 
     song_info = match[0]
 
-    # Fetch the actual lyrics from the song page
-    lyrics = genius.lyrics(song_url=song_info["url"])
+    # Fetch the actual lyrics from the song page. lyricsgenius >= 3.16 raises
+    # HTTPError for a blocked or failed page (e.g. a Cloudflare 403) instead of
+    # returning None; treat it as "no lyrics" so callers skip correction rather
+    # than failing a job that already ran separation and transcription.
+    try:
+        lyrics = genius.lyrics(song_url=song_info["url"])
+    except requests.RequestException as e:
+        logger.warning(f"Genius lyrics page could not be fetched: {e}")
+        return None
     if not lyrics:
         return None
 
