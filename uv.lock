@@ -810,15 +810,15 @@ provides-extras = ["nvidia", "nvidia-legacy", "intel", "amd", "cpu"]
 
 [[package]]
 name = "lyricsgenius"
-version = "3.15.0"
+version = "3.18.1"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "beautifulsoup4" },
     { name = "requests" },
 ]
-sdist = { url = "https://files.pythonhosted.org/packages/31/24/6c64965d74e6758cd5d1ca0c2dff4a5a096a55182cf4d64c2a04d27bc971/lyricsgenius-3.15.0.tar.gz", hash = "sha256:e49fc72e6d90441249e1c4c7cb273c6c04bc2fb2e66c41817f4bfa491ff09eb3", size = 526893, upload-time = "2026-10-09T04:42:34.924Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/1d/04/6ccb72ae66954b2ae867fe8ebd915868f2760517f6c87d9089f64c0b0b1c/lyricsgenius-3.18.1.tar.gz", hash = "sha256:a277eb9af4baa6191f288faf4e5d47cc4016bc44a87c990a65f82a2e33f3ce7c", size = 774500, upload-time = "2026-11-19T06:59:48.619Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/9e/72/2f4e61aca119ce8fe35d396be6056cdb7068efc66709a6ef0cb3ddc109ed/lyricsgenius-3.15.0-py3-none-any.whl", hash = "sha256:dc4cd28403962b35c2dcbb78f7297df0ef889300c193664e5e359cfd1298ff32", size = 52196, upload-time = "2026-10-09T04:42:33.357Z" },
+    { url = "https://files.pythonhosted.org/packages/ad/7d/412d5e475b4ae11f31f951a53e81280852251dd46c7d9e6065e044cd4551/lyricsgenius-3.18.1-py3-none-any.whl", hash = "sha256:ec8a79e178da29e1355369bfdb26aef76e6cffcdbd8d90b2a890a7eaf8ad800e", size = 52596, upload-time = "2026-11-19T06:59:47.186Z" },
 ]
 
 [[package]]
