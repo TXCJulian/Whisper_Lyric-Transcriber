@@ -4,6 +4,11 @@ updates:
     directory: /
     schedule:
       interval: weekly
+    ignore:
+      # faster-whisper 1.2.1 calls av.open(metadata_errors=...), which PyAV 19
+      # removed (see pyproject.toml). Lift together with the av pin.
+      - dependency-name: av
+        update-types: ["version-update:semver-major"]
   - package-ecosystem: docker
     directory: /
     schedule:
