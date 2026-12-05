@@ -189,11 +189,11 @@ RUN python /usr/local/bin/collect_python_licenses.py /opt/venv /usr/share/licens
     && cp LICENSE /usr/share/licenses/lyric-transcriber/LICENSE \
     && cp THIRD_PARTY_NOTICES.md /usr/share/licenses/lyric-transcriber/THIRD_PARTY_NOTICES.md \
     && find /usr/share/doc -mindepth 2 -maxdepth 2 -type f -name copyright \
-       -exec sh -c 'for file do package=$${file#/usr/share/doc/}; package=$${package%/copyright}; mkdir -p "/usr/share/licenses/lyric-transcriber/system/$$package"; cp "$$file" "/usr/share/licenses/lyric-transcriber/system/$$package/copyright"; done' sh {} + \
-    && dpkg-query -W -f='$${binary:Package} $${Version}\n' > /usr/share/licenses/lyric-transcriber/system/PACKAGES.txt \
+       -exec sh -c 'for file do package=${file#/usr/share/doc/}; package=${package%/copyright}; mkdir -p "/usr/share/licenses/lyric-transcriber/system/$package"; cp "$file" "/usr/share/licenses/lyric-transcriber/system/$package/copyright"; done' sh {} + \
+    && dpkg-query -W -f='${binary:Package} ${Version}\n' > /usr/share/licenses/lyric-transcriber/system/PACKAGES.txt \
     && { \
          echo "FFmpeg version:"; ffmpeg -version; \
-         echo; echo "Installed FFmpeg packages:"; dpkg-query -W -f='$${binary:Package} $${Version}\n' '*ffmpeg*' 2>/dev/null || true; \
+         echo; echo "Installed FFmpeg packages:"; dpkg-query -W -f='${binary:Package} ${Version}\n' '*ffmpeg*' 2>/dev/null || true; \
        } > /usr/share/licenses/lyric-transcriber/ffmpeg-build.txt
 
 # Build metadata, declared last so a new commit only touches metadata.
