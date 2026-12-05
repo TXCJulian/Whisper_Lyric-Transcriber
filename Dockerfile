@@ -175,11 +175,26 @@ ENV ZES_ENABLE_SYSMAN=1
 
 COPY --chmod=755 docker/entrypoint.sh /entrypoint.sh
 COPY docker/select-profile.sh /usr/local/lib/select-profile.sh
+COPY docker/collect_python_licenses.py /usr/local/bin/collect_python_licenses.py
 
 WORKDIR /app
 # App code last: it changes most often, so everything above stays cached.
 COPY pyproject.toml ./
 COPY app/ ./app/
+COPY LICENSE ./LICENSE
+COPY THIRD_PARTY_NOTICES.md ./THIRD_PARTY_NOTICES.md
+
+RUN python /usr/local/bin/collect_python_licenses.py /opt/venv /usr/share/licenses/lyric-transcriber/python \
+    && mkdir -p /usr/share/licenses/lyric-transcriber/system \
+    && cp LICENSE /usr/share/licenses/lyric-transcriber/LICENSE \
+    && cp THIRD_PARTY_NOTICES.md /usr/share/licenses/lyric-transcriber/THIRD_PARTY_NOTICES.md \
+    && find /usr/share/doc -mindepth 2 -maxdepth 2 -type f -name copyright \
+       -exec sh -c 'for file do package=$${file#/usr/share/doc/}; package=$${package%/copyright}; mkdir -p "/usr/share/licenses/lyric-transcriber/system/$$package"; cp "$$file" "/usr/share/licenses/lyric-transcriber/system/$$package/copyright"; done' sh {} + \
+    && dpkg-query -W -f='$${binary:Package} $${Version}\n' > /usr/share/licenses/lyric-transcriber/system/PACKAGES.txt \
+    && { \
+         echo "FFmpeg version:"; ffmpeg -version; \
+         echo; echo "Installed FFmpeg packages:"; dpkg-query -W -f='$${binary:Package} $${Version}\n' '*ffmpeg*' 2>/dev/null || true; \
+       } > /usr/share/licenses/lyric-transcriber/ffmpeg-build.txt
 
 # Build metadata, declared last so a new commit only touches metadata.
 ARG APP_VERSION=
@@ -192,7 +207,7 @@ ENV APP_VERSION=${APP_VERSION} \
 LABEL org.opencontainers.image.title="lyric-transcriber" \
       org.opencontainers.image.description="Song lyrics transcription: Demucs + Whisper + Genius (${GPU_BACKEND})" \
       org.opencontainers.image.source="https://github.com/TXCJulian/Whisper_Lyric-Transcriber" \
-      org.opencontainers.image.licenses="MIT" \
+      org.opencontainers.image.documentation="https://github.com/TXCJulian/Whisper_Lyric-Transcriber/blob/master/THIRD_PARTY_NOTICES.md" \
       org.opencontainers.image.version="${APP_VERSION}" \
       org.opencontainers.image.revision="${APP_COMMIT}" \
       org.opencontainers.image.created="${BUILD_DATE}"

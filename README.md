@@ -407,4 +407,13 @@ Artist and title for the Genius lookup are read from audio metadata tags (via mu
 
 ## License
 
-[MIT](LICENSE) — Copyright (c) 2026 TXCJulian
+[The application's own source code](LICENSE) is MIT-licensed — Copyright (c)
+2026 TXCJulian. Published images also contain separately licensed packages
+and system components; they are not covered solely by the project MIT license.
+Each image carries its project license, package license inventory, available
+license texts, system copyright notices, and FFmpeg version under
+`/usr/share/licenses/lyric-transcriber/`. See
+[THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) before redistributing an
+image. Demucs checkpoints are downloaded at runtime and are not included in
+the image; verify the terms for the specific checkpoint before redistributing
+one.
