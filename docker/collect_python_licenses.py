@@ -115,13 +115,20 @@ class Collector:
         # (source, path inside package_dir): relative paths are kept so nested
         # notices (numpy/linalg/lapack_lite/LICENSE.txt) stay attributable.
         files: dict[Path, Path] = {}
+        # A meta-package (e.g. NVIDIA's cuda-toolkit) installs nothing but its
+        # own dist-info; its dependencies are inventoried on their own.
+        installs_files = False
 
         record = dist_info / "RECORD"
         if record.is_file():
             try:
                 with record.open(newline="", encoding="utf-8", errors="replace") as stream:
                     for row in csv.reader(stream):
-                        if not row or not is_license_file(Path(row[0])):
+                        if not row:
+                            continue
+                        if Path(row[0]).parts[0] != dist_info.name:
+                            installs_files = True
+                        if not is_license_file(Path(row[0])):
                             continue
                         candidate = (site_packages / row[0]).resolve()
                         if candidate.is_file() and candidate.is_relative_to(site_packages.resolve()):
@@ -130,7 +137,9 @@ class Collector:
                                 relative = relative.relative_to(dist_info.name)
                             files.setdefault(candidate, relative)
             except (OSError, csv.Error):
-                pass
+                installs_files = True
+        else:
+            installs_files = True
 
         licenses_dir = dist_info / "licenses"
         for candidate in sorted(licenses_dir.glob("**/*")):
@@ -159,6 +168,8 @@ class Collector:
         has_sbom = any(rel.parts[0] == "sboms" for rel in files.values())
         if any(rel.parts[0] != "sboms" for rel in files.values()):
             notes.append(f"license text copied to `{package_dir.name}/`")
+        elif not installs_files:
+            notes.append("meta-package: installs no files of its own (its dependencies are listed separately)")
         else:
             texts = [self.spdx_text(license_id) for license_id in fallback_ids(metadata)]
             if texts and all(texts):
