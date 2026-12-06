@@ -175,26 +175,52 @@ ENV ZES_ENABLE_SYSMAN=1
 
 COPY --chmod=755 docker/entrypoint.sh /entrypoint.sh
 COPY docker/select-profile.sh /usr/local/lib/select-profile.sh
-COPY docker/collect_python_licenses.py /usr/local/bin/collect_python_licenses.py
+
+# License inventory, before the app code so a code change does not rerun it.
+# The scripts and vendored texts are bind-mounted, not left in a layer.
+# set -e: a failed step (missing ffmpeg, unmapped bundled library, package
+# without any license text) fails the build instead of shipping an
+# incomplete inventory. Copyright files are looked up per installed package
+# and copied with -L, because many lib* packages symlink their
+# /usr/share/doc/<pkg> directory (or the copyright file) to another package's.
+COPY LICENSE THIRD_PARTY_NOTICES.md /usr/share/licenses/lyric-transcriber/
+RUN --mount=type=bind,source=docker/collect_python_licenses.py,target=/tmp/lic/collect_python_licenses.py \
+    --mount=type=bind,source=docker/fetch_python_runtime_licenses.py,target=/tmp/lic/fetch_python_runtime_licenses.py \
+    --mount=type=bind,source=docker/licenses,target=/tmp/lic/licenses \
+    set -e; \
+    licenses=/usr/share/licenses/lyric-transcriber; \
+    python /tmp/lic/fetch_python_runtime_licenses.py /tmp/python-runtime-licenses; \
+    python /tmp/lic/collect_python_licenses.py /opt/venv "$licenses/python" \
+        --spdx /tmp/lic/licenses/spdx --bundled /tmp/lic/licenses/bundled-libraries.json \
+        --runtime-licenses /tmp/python-runtime-licenses; \
+    rm -rf /tmp/python-runtime-licenses; \
+    mkdir -p "$licenses/system"; \
+    dpkg-query -W -f='${binary:Package}\n' | while read -r package; do \
+      name=${package%%:*}; \
+      if [ -e "/usr/share/doc/$name/copyright" ]; then \
+        mkdir -p "$licenses/system/$name"; \
+        cp -L "/usr/share/doc/$name/copyright" "$licenses/system/$name/copyright"; \
+      fi; \
+    done; \
+    dpkg-query -W -f='${binary:Package} ${Version}\n' > "$licenses/system/PACKAGES.txt"; \
+    { \
+      echo "FFmpeg version (system package):"; ffmpeg -version; \
+      echo; echo "FFmpeg build configuration:"; ffmpeg -buildconf; \
+      echo; echo "Installed FFmpeg packages:"; \
+      dpkg-query -W -f='${db:Status-Status} ${binary:Package} ${Version}\n' \
+        '*ffmpeg*' 'libav*' 'libsw*' 'libpostproc*' 2>/dev/null \
+        | awk '$1 == "installed" { print $2, $3 }'; \
+      for venv in /opt/venv/*/; do \
+        "$venv/bin/python" -c "import av" 2>/dev/null || continue; \
+        echo; echo "FFmpeg bundled in PyAV ($venv):"; \
+        "$venv/bin/python" -c "import av, av._core as c; m = c.library_meta['libavcodec']; print('PyAV', av.__version__, 'FFmpeg', c.ffmpeg_version_info); print('License:', m['license']); print('Configuration:', m['configuration'])"; \
+      done; \
+    } > "$licenses/ffmpeg-build.txt"
 
 WORKDIR /app
 # App code last: it changes most often, so everything above stays cached.
 COPY pyproject.toml ./
 COPY app/ ./app/
-COPY LICENSE ./LICENSE
-COPY THIRD_PARTY_NOTICES.md ./THIRD_PARTY_NOTICES.md
-
-RUN python /usr/local/bin/collect_python_licenses.py /opt/venv /usr/share/licenses/lyric-transcriber/python \
-    && mkdir -p /usr/share/licenses/lyric-transcriber/system \
-    && cp LICENSE /usr/share/licenses/lyric-transcriber/LICENSE \
-    && cp THIRD_PARTY_NOTICES.md /usr/share/licenses/lyric-transcriber/THIRD_PARTY_NOTICES.md \
-    && find /usr/share/doc -mindepth 2 -maxdepth 2 -type f -name copyright \
-       -exec sh -c 'for file do package=${file#/usr/share/doc/}; package=${package%/copyright}; mkdir -p "/usr/share/licenses/lyric-transcriber/system/$package"; cp "$file" "/usr/share/licenses/lyric-transcriber/system/$package/copyright"; done' sh {} + \
-    && dpkg-query -W -f='${binary:Package} ${Version}\n' > /usr/share/licenses/lyric-transcriber/system/PACKAGES.txt \
-    && { \
-         echo "FFmpeg version:"; ffmpeg -version; \
-         echo; echo "Installed FFmpeg packages:"; dpkg-query -W -f='${binary:Package} ${Version}\n' '*ffmpeg*' 2>/dev/null || true; \
-       } > /usr/share/licenses/lyric-transcriber/ffmpeg-build.txt
 
 # Build metadata, declared last so a new commit only touches metadata.
 ARG APP_VERSION=
