@@ -21,7 +21,7 @@ class ModelSwitchingTests(unittest.TestCase):
         # Import an isolated copy without leaving a fake NumPy in other tests.
         spec = importlib.util.spec_from_file_location(
             "engine_under_test",
-            Path(__file__).parent / "app" / "transcription_engine.py",
+            Path(__file__).resolve().parent.parent / "app" / "transcription_engine.py",
         )
         self.engines = importlib.util.module_from_spec(spec)
         with patch.dict(sys.modules, {"numpy": ModuleType("numpy")}):

@@ -357,6 +357,7 @@ With the `nvidia-legacy` extra, also set `GPU_BACKEND=nvidia-legacy` so the app 
 │   ├── compose/            # docker-compose.yml + nvidia/intel/amd overrides
 │   └── k8s/                # Generic Kustomize examples
 ├── .env                    # Genius API token (not committed)
+├── tests/                  # unittest suite (no GPU or models needed)
 └── app/
     ├── main.py             # FastAPI app, route handlers, startup logic
     ├── version.py          # Version/build/commit reported by /health

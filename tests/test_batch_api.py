@@ -12,7 +12,7 @@ import app.job_manager as jm
 import app.main as main
 from app import config
 from app.batch_manager import BatchManager
-from test_batch_manager import FakePipeline
+from tests.test_batch_manager import FakePipeline
 
 
 class BatchApiTests(unittest.TestCase):
