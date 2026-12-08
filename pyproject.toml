@@ -1,6 +1,6 @@
 [project]
 name = "lyric-transcriber"
-version = "2.0.2"
+version = "2.0.3"
 description = "Automated song lyrics transcription: Demucs vocal separation, Whisper STT, Genius correction"
 license = "MIT"
 requires-python = ">=3.14,<3.15"
